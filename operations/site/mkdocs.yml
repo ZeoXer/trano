@@ -1,0 +1,81 @@
+site_name: Trano
+site_description: 由 Slack 對話與附件整理的 Trano
+site_url: https://pages.example.com/trano/
+repo_url: https://gitlab.example.com/group/trano
+repo_name: group/trano
+edit_uri: -/edit/master/
+docs_dir: ../.work/site-src
+site_dir: site-output
+use_directory_urls: true
+
+nav:
+  - 首頁: index.md
+  - 所有內容: documents/index.md
+  - 年月索引: archive/index.md
+  - 分類: categories/index.md
+  - 使用教學: contribute/index.md
+
+not_in_nav: |
+  /tags/index.md
+  /documents/*/*/*/index.md
+  /documents/*/*/*/source.md
+
+theme:
+  name: material
+  language: zh-TW
+  logo: images/operations-journal-logo.png
+  favicon: images/operations-journal-logo.png
+  icon:
+    repo: fontawesome/brands/gitlab
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: 切換至深色模式
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: 切換至淺色模式
+  features:
+    - navigation.indexes
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+
+plugins:
+  - search:
+      lang:
+        - zh
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/display-config.js
+  - javascripts/reading.js
+  - javascripts/management-config.js
+  - path: javascripts/management.js
+    type: module
+
+copyright: 僅供內部使用

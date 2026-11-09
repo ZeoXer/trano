@@ -1,0 +1,14 @@
+{
+  "allowed_extensions": [
+    ".pdf",
+    ".pptx",
+    ".docx",
+    ".xlsx",
+    ".csv",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp"
+  ]
+}

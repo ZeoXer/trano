@@ -1,0 +1,27 @@
+[
+  {
+    "value": "report",
+    "label": "Report",
+    "description": "Operational, weekly, monthly, quarterly, KPI, or outcome reports"
+  },
+  {
+    "value": "incident",
+    "label": "Incident",
+    "description": "Incidents, anomalies, outages, root-cause analysis, and postmortems"
+  },
+  {
+    "value": "procedure",
+    "label": "Procedure",
+    "description": "SOPs, operational guides, release processes, training, and runbooks"
+  },
+  {
+    "value": "proposal",
+    "label": "Proposal",
+    "description": "Plans, proposals, designs, improvements, and undecided recommendations"
+  },
+  {
+    "value": "reference",
+    "label": "Reference",
+    "description": "Specifications, technical notes, policies, terminology, and general reference"
+  }
+]

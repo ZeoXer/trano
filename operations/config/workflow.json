@@ -1,0 +1,8 @@
+{
+  "target_branch": "master",
+  "branch_prefix": "docs/operation-log",
+  "journal_root": "operations/journal/documents",
+  "auto_merge": false,
+  "retain_originals": true,
+  "binary_storage": "git_blob"
+}

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "operations-journal"
+version = "0.1.0"
+description = "Repository-native Operations Journal conversion workflow"
+requires-python = ">=3.11"
+dependencies = [
+  "firecrawl-anydoc>=0.1",
+  "pillow>=11",
+  "pydantic>=2.11",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.4",
+  "pytest-cov>=6.2",
+]
+docs = [
+  "jieba==0.42.1",
+  "Markdown==3.10.3",
+  "mkdocs-material==9.7.7",
+  "PyYAML==6.0.3",
+]
+
+[project.scripts]
+doc2md = "doc2md.cli:main"
+operations-journal = "doc2md.agent_workflow:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+pythonpath = ["src"]

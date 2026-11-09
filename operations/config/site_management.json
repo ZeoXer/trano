@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "gitlab_base_url": "https://gitlab.example.com",
+  "project_id": 0,
+  "project_path": "group/trano",
+  "target_branch": "master",
+  "journal_root": "operations/journal/documents",
+  "branch_prefix": "docs/operation-log-management",
+  "oauth_client_id": "",
+  "oauth_callback_path": "manage/callback/",
+  "oauth_scope": "api",
+  "minimum_access_level": {
+    "archive": 30,
+    "delete": 40
+  }
+}

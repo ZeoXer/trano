@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+operations/.work/
+operations/app/.pytest_cache/
+operations/app/.venv/
+operations/app/.coverage
+operations/app/src/*.egg-info/
+operations/site/site-output/
