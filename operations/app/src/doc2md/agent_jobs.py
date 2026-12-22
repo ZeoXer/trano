@@ -1,33 +1,24 @@
-"""Persistent job bundles shared by the worker and external AI agents."""
+"""Persistent job bundles shared by the CLI and the organizing agent."""
 
 from __future__ import annotations
 
 import json
 import shutil
+from datetime import datetime
 from pathlib import Path
 from string import Template
 
 from .config import Settings, find_repo_root
-from .markdown import build_publish_files
-from .models import (
-    GeneratedAsset,
-    OrganizedDocument,
-    PipelineInput,
-    PublishResult,
-    SlackSource,
-    SourceConversation,
-    SourceMessage,
-    SourceType,
-    source_files,
-)
+from .markdown import build_publish_files, document_directory
+from .models import GeneratedAsset, OrganizedDocument, PipelineInput, PublishResult, Source
 from .pipeline import sha256_file
-from .providers.repo import RepoPublisher
+from .providers.local_git import LocalGitPublisher
 from .taxonomy import CATEGORY_DEFINITIONS
 
 
-WORKFLOW_VERSION = 2
+WORKFLOW_VERSION = 3
 AGENT_ID = "repo-agent"
-RULES_VERSION = "organizing-rules-v1"
+RULES_VERSION = "organizing-rules-v2"
 RESOURCE_ROOT = find_repo_root(__file__) / "operations" / "resources"
 TASK_TEMPLATE = Template((RESOURCE_ROOT / "agent_task.md").read_text(encoding="utf-8"))
 ORGANIZING_RULES = (RESOURCE_ROOT / "organizing_rules.md").read_text(encoding="utf-8").strip()
@@ -38,12 +29,10 @@ def write_agent_bundle(
     *,
     job_id: str,
     created_at: str,
-    source_type: SourceType,
-    message: SlackSource,
+    source: Source,
     pipeline_input: PipelineInput,
-    context: str = "",
 ) -> Path:
-    """Persist converted input and a stable private copy of source attachments."""
+    """Persist converted input and a private copy of the source attachments."""
     resolved = job_dir.resolve()
     resolved.mkdir(parents=True, exist_ok=True)
     (resolved / "extracted.md").write_text(
@@ -57,9 +46,7 @@ def write_agent_bundle(
         "workflow_version": WORKFLOW_VERSION,
         "job_id": job_id,
         "created_at": created_at,
-        "source_type": source_type,
-        "message_type": "conversation" if isinstance(message, SourceConversation) else "message",
-        "message": message.model_dump(mode="json"),
+        "source": source.model_dump(mode="json"),
         "pipeline": {
             "warnings": pipeline_input.warnings,
             "model_files": [_stored_path(path, resolved) for path in pipeline_input.model_files],
@@ -78,25 +65,28 @@ def write_agent_bundle(
                 "bytes": item.size,
                 "sha256": sha256_file(item.local_path) if item.local_path else None,
             }
-            for item in source_files(message)
+            for item in source.files
         ],
     }
     (resolved / "request.json").write_text(
         json.dumps(request, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     categories = "\n".join(
-        f'- `{item["value"]}`: {item["description"]}' for item in CATEGORY_DEFINITIONS
+        f'- `{item["value"]}`（{item["label"]}）：{item["description"]}' for item in CATEGORY_DEFINITIONS
     )
     visual_inputs = "\n".join(
-        f"- file {index}: `{Path(value).name}`"
-        for index, value in enumerate(request["pipeline"]["model_files"])
+        f"- `{value}`" for value in request["pipeline"]["model_files"]
+    ) or "- None"
+    assets = "\n".join(
+        f"- `{item['git_path']}`" for item in request["pipeline"]["generated_assets"]
     ) or "- None"
     (resolved / "AGENT_TASK.md").write_text(
         TASK_TEMPLATE.substitute(
             job_id=job_id,
-            source_reference=message.permalink,
-            message_text=context or "None",
+            source_kind=source.kind,
+            source_reference=source.reference or "None",
             model_files=visual_inputs,
+            assets=assets,
             rules=ORGANIZING_RULES,
             categories=categories,
         ).strip()
@@ -112,9 +102,8 @@ def load_agent_request(job_dir: Path) -> dict:
         raise ValueError("Agent job is not prepared")
     request = json.loads(request_file.read_text(encoding="utf-8"))
     if request.get("workflow_version") != WORKFLOW_VERSION:
-        raise ValueError("Unsupported agent workflow version")
-    if request.get("source_type") not in ("local", "slack_thread"):
-        raise ValueError("Unsupported source type")
+        raise ValueError("Unsupported agent workflow version; prepare the job again")
+    Source.model_validate(request.get("source"))
     return request
 
 
@@ -123,20 +112,15 @@ def publish_agent_bundle(
     job_dir: Path,
     organized: OrganizedDocument,
     *,
-    publisher: RepoPublisher | None = None,
+    publisher: LocalGitPublisher | None = None,
     keep_workdir: bool = False,
 ) -> PublishResult:
     resolved = job_dir.resolve()
     request = load_agent_request(resolved)
-    message_type = request.get("message_type", "message")
-    message: SlackSource = (
-        SourceConversation.model_validate(request["message"])
-        if message_type == "conversation"
-        else SourceMessage.model_validate(request["message"])
-    )
+    source = Source.model_validate(request["source"])
     original_root = (resolved / "originals").resolve()
     expected_originals = {item["id"]: item for item in request.get("originals", [])}
-    for item in source_files(message):
+    for item in source.files:
         if item.local_path is None:
             raise ValueError(f"Original attachment path is missing: {item.name}")
         path = item.local_path.resolve()
@@ -161,41 +145,28 @@ def publish_agent_bundle(
         generated_assets=generated_assets,
         warnings=request["pipeline"]["warnings"],
     )
-    files, markdown_path = build_publish_files(
+    created_at = request["created_at"]
+    document_dir = document_directory(
+        settings.journal_root,
+        datetime.fromisoformat(created_at),
+        organized,
+        exists=lambda path: (settings.repo_root / path).exists(),
+    )
+    files, _ = build_publish_files(
         job_id=request["job_id"],
-        created_at=request["created_at"],
-        message=message,
+        created_at=created_at,
+        source=source,
         organized=organized,
         pipeline_input=pipeline_input,
+        document_dir=document_dir,
         model=AGENT_ID,
         prompt_version=RULES_VERSION,
-        journal_root=settings.journal_root,
-        source_type=request["source_type"],
-        binary_storage=settings.binary_storage,
     )
-    publisher = publisher or RepoPublisher(
-        repo_root=settings.repo_root,
-        target_branch=settings.target_branch,
-        allowed_root=settings.journal_root,
-        binary_storage=settings.binary_storage,
+    publisher = publisher or LocalGitPublisher(
+        repo_root=settings.repo_root, allowed_root=settings.journal_root
     )
-    output_list = "\n".join(f"- `{file.path}`" for file in files)
     result = publisher.publish(
-        job_id=request["job_id"],
-        branch_prefix=settings.branch_prefix,
-        title=f"docs: {organized.title}",
-        description=(
-            "Generated by the repository agent workflow.\n\n"
-            f"Source: `{message.permalink}`\n\n"
-            f"Main document: `{markdown_path}`\n\n"
-            f"Files:\n{output_list}\n\n"
-            f"Agent: `{AGENT_ID}`\n"
-            f"Warnings: {len(pipeline_input.warnings)}\n"
-            "Raw attachments saved: `true`\n\n"
-            "Binary attachments and assets are stored as ordinary Git blobs.\n"
-            "lfs_bypassed: `true`\n\n"
-            "This Merge Request requires human review and is not automatically merged."
-        ),
+        message=f"{settings.commit_prefix}: {organized.title}",
         files=files,
     )
     if not keep_workdir:

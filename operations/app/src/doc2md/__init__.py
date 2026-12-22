@@ -1,4 +1,4 @@
-"""Repository-native Operations Journal conversion and publishing pipeline."""
+"""Trano: convert material into notes and commit them locally."""
 
 from .converter import convert
 

@@ -1,15 +1,16 @@
 import json
-import subprocess
 from pathlib import Path
-from tempfile import TemporaryDirectory
-from unittest import TestCase
 from unittest.mock import patch
 
+import pytest
 from pydantic import ValidationError
 
 from doc2md.agent_workflow import doctor, prepare_agent_job, publish_agent_job, validate_agent_job
 from doc2md.config import Settings
 from doc2md.models import PublishResult
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 class FakePublisher:
@@ -18,202 +19,164 @@ class FakePublisher:
 
     def publish(self, **kwargs):
         self.kwargs = kwargs
-        return PublishResult(
-            branch="docs/agent-job123",
-            commit_sha="abc123",
-            merge_request_url="https://gitlab.example/mr/1",
-        )
+        return PublishResult(branch="main", commit_sha="abc123", document_path="x/index.md")
 
 
-def organized(category: str = "reference") -> dict:
-    return {
+def organized(**overrides) -> dict:
+    value = {
         "title": "Agent operated test",
+        "slug": "agent-operated-test",
         "summary": "整理摘要",
-        "category": category,
+        "category": "note",
         "tags": ["agent-test"],
-        "key_points": ["重點"],
-        "decisions": [],
-        "checklist_items": [],
-        "action_items": [],
-        "risks": [],
+        "body": "開頭段落。\n\n## 重點\n\n- 一\n- 二",
         "source_notes": ["本機測試"],
     }
+    value.update(overrides)
+    return value
 
 
-class AgentWorkflowTests(TestCase):
-    def test_prepare_creates_agent_job_with_private_original_copy(self) -> None:
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source = root / "input.csv"
-            source.write_text("message\noperation log\n", encoding="utf-8")
-            settings = Settings(work_dir=root / "work")
+def png(path: Path) -> Path:
+    from PIL import Image
 
-            job_dir = prepare_agent_job(
-                settings,
-                [source],
-                message_text="測試脈絡",
-                job_id="job123",
-                created_at="2026-08-21T00:00:00+00:00",
-            )
+    Image.new("RGB", (8, 6), "red").save(path, "PNG")
+    return path
 
-            self.assertTrue((job_dir / "AGENT_TASK.md").is_file())
-            self.assertTrue((job_dir / "extracted.md").is_file())
-            self.assertTrue((job_dir / "organized-document.schema.json").is_file())
-            self.assertTrue((job_dir / "organized.template.json").is_file())
-            self.assertTrue((job_dir / "originals" / "01-input.csv").is_file())
-            self.assertIn("operation log", (job_dir / "extracted.md").read_text())
-            request = json.loads((job_dir / "request.json").read_text())
-            self.assertEqual(
-                request["message"]["files"][0]["local_path"],
-                str((job_dir / "originals" / "01-input.csv").resolve()),
-            )
-            self.assertEqual(request["originals"][0]["name"], "input.csv")
 
-    def test_validate_rejects_unknown_category(self) -> None:
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source = root / "input.csv"
-            source.write_text("message\noperation log\n", encoding="utf-8")
-            job_dir = prepare_agent_job(
-                Settings(work_dir=root / "work"), [source], job_id="job123"
-            )
-            (job_dir / "organized.json").write_text(
-                json.dumps(organized("made-up"), ensure_ascii=False), encoding="utf-8"
-            )
+def settings_for(root: Path) -> Settings:
+    return Settings(repo_root=root, work_dir=root / "work")
 
-            with self.assertRaises(ValidationError):
-                validate_agent_job(job_dir)
 
-    def test_publish_uses_shared_agent_contract_and_cleans_job(self) -> None:
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source = root / "input.csv"
-            source.write_text("message\noperation log\n", encoding="utf-8")
-            settings = Settings(work_dir=root / "work", journal_root="journal/documents")
-            job_dir = prepare_agent_job(
-                settings,
-                [source],
-                source_url="https://example.slack.com/thread",
-                job_id="job123456789",
-                created_at="2026-08-21T00:00:00+00:00",
-            )
-            (job_dir / "organized.json").write_text(
-                json.dumps(organized(), ensure_ascii=False), encoding="utf-8"
-            )
-            publisher = FakePublisher()
+def test_prepare_creates_job_with_private_original_copy(tmp_path):
+    source = png(tmp_path / "input.png")
 
-            result = publish_agent_job(settings, job_dir, publisher=publisher)
-
-            self.assertEqual(result.merge_request_url, "https://gitlab.example/mr/1")
-            self.assertEqual(publisher.kwargs["branch_prefix"], "docs/operation-log")
-            self.assertIn("Raw attachments saved: `true`", publisher.kwargs["description"])
-            self.assertIn("lfs_bypassed: `true`", publisher.kwargs["description"])
-            self.assertIn("ordinary Git blobs", publisher.kwargs["description"])
-            paths = [item.path for item in publisher.kwargs["files"]]
-            self.assertTrue(any(path.endswith("/index.md") for path in paths))
-            self.assertTrue(any(path.endswith("/source.md") for path in paths))
-            self.assertTrue(any(path.endswith("01-input.csv") for path in paths))
-            metadata_file = next(item for item in publisher.kwargs["files"] if item.path.endswith("metadata.json"))
-            metadata = json.loads(metadata_file.content)
-            self.assertEqual(metadata["agent"]["model"], "repo-agent")
-            self.assertEqual(metadata["agent"]["prompt_version"], "organizing-rules-v1")
-            self.assertTrue(metadata["output"]["raw_attachments_saved"])
-            self.assertEqual(metadata["output"]["binary_storage"], "git_blob")
-            self.assertTrue(metadata["output"]["lfs_bypassed"])
-            self.assertEqual(metadata["source"]["type"], "slack_thread")
-            self.assertEqual(
-                metadata["source"]["slack_permalink"],
-                "https://example.slack.com/thread",
-            )
-            self.assertFalse(job_dir.exists())
-
-    def test_publish_rejects_asset_outside_generated_directory(self) -> None:
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source = root / "input.csv"
-            source.write_text("message\noperation log\n", encoding="utf-8")
-            settings = Settings(work_dir=root / "work")
-            job_dir = prepare_agent_job(settings, [source], job_id="job123")
-            (job_dir / "organized.json").write_text(
-                json.dumps(organized(), ensure_ascii=False), encoding="utf-8"
-            )
-            request_file = job_dir / "request.json"
-            request = json.loads(request_file.read_text())
-            request["pipeline"]["generated_assets"] = [
-                {"local_path": str(source), "git_path": "assets/input.csv"}
-            ]
-            request_file.write_text(json.dumps(request), encoding="utf-8")
-
-            with self.assertRaisesRegex(ValueError, "outside the generated directory"):
-                publish_agent_job(settings, job_dir, publisher=FakePublisher())
-
-            self.assertTrue(job_dir.exists())
-
-    def test_repo_config_contract(self) -> None:
-        settings = Settings.from_repo()
-        self.assertEqual(settings.target_branch, "master")
-        self.assertEqual(settings.binary_storage, "git_blob")
-        self.assertEqual(
-            settings.allowed_extensions,
-            {".pdf", ".pptx", ".docx", ".xlsx", ".csv",
-             ".png", ".jpg", ".jpeg", ".gif", ".webp"},
-        )
-
-    @patch("subprocess.run")
-    @patch("doc2md.agent_workflow.shutil.which", return_value="/usr/bin/tool")
-    def test_doctor_does_not_probe_git_lfs(self, _which, run) -> None:
-        doctor(Settings())
-
-        run.assert_not_called()
-
-    def test_repo_binary_attributes_disable_lfs(self) -> None:
-        settings = Settings.from_repo()
-        paths = [
-            "operations/journal/documents/example/originals/file.pptx",
-            "operations/journal/documents/example/assets/image.png",
-        ]
-        result = subprocess.run(
-            ["git", "check-attr", "filter", "--", *paths],
-            cwd=settings.repo_root,
-            check=True,
-            text=True,
-            stdout=subprocess.PIPE,
-        )
-
-        self.assertNotIn(": filter: lfs", result.stdout)
-
-    def test_prepare_rejects_unsupported_extension_before_conversion(self) -> None:
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source = root / "notes.txt"
-            source.write_text("not allowed", encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "不支援的附件格式"):
-                prepare_agent_job(Settings(work_dir=root / "work"), [source])
-
-    def test_prepare_supports_thread_without_attachment(self) -> None:
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            job_dir = prepare_agent_job(
-                Settings(work_dir=root / "work"),
-                [],
-                message_text="Alice: root\nBob: reply",
-                source_url="https://example.slack.com/thread",
-                job_id="threadjob",
-            )
-            self.assertIn("Alice: root", (job_dir / "extracted.md").read_text())
-            request = json.loads((job_dir / "request.json").read_text())
-            self.assertEqual(request["source_type"], "slack_thread")
-
-def test_prepare_pdf_contains_anydoc_text_and_original_model_path(text_pdf, tmp_path) -> None:
     job_dir = prepare_agent_job(
-        Settings(work_dir=tmp_path / "work"),
-        [text_pdf],
-        job_id="pdfjob",
-        created_at="2026-08-21T00:00:00+00:00",
+        settings_for(tmp_path), [source], text="背景說明", kind="file",
+        job_id="job123", created_at="2026-11-14T00:00:00+00:00",
     )
 
-    assert "Operation PDF source text" in (job_dir / "extracted.md").read_text()
-    request = json.loads((job_dir / "request.json").read_text())
-    assert request["pipeline"]["model_files"] == ["originals/01-searchable.pdf"]
-    assert not (job_dir / text_pdf.name).exists()
-    assert (job_dir / "originals" / "01-searchable.pdf").is_file()
+    for name in ("AGENT_TASK.md", "extracted.md", "organized-document.schema.json", "organized.template.json"):
+        assert (job_dir / name).is_file()
+    request = json.loads((job_dir / "request.json").read_text(encoding="utf-8"))
+    assert request["workflow_version"] == 3
+    assert request["source"]["kind"] == "file"
+    assert request["source"]["reference"] == "local://input.png"
+    stored = Path(request["source"]["files"][0]["local_path"])
+    assert stored.parent == job_dir / "originals"
+    assert stored.read_bytes() == source.read_bytes()
+    task = (job_dir / "AGENT_TASK.md").read_text(encoding="utf-8")
+    assert "Source kind: `file`" in task
+    assert "`howto`（操作紀錄）" in task
+    assert "Slack" not in task
+
+
+@pytest.mark.parametrize("kind", ["chat", "slack", "web", "note"])
+def test_prepare_accepts_text_only_sources_from_any_interface(tmp_path, kind):
+    job_dir = prepare_agent_job(
+        settings_for(tmp_path), [], text="今天學到的事", kind=kind,
+        reference="https://example.com/page", job_id=f"job-{kind}",
+    )
+    request = json.loads((job_dir / "request.json").read_text(encoding="utf-8"))
+    assert request["source"]["kind"] == kind
+    assert request["source"]["reference"] == "https://example.com/page"
+    assert "今天學到的事" in (job_dir / "extracted.md").read_text(encoding="utf-8")
+
+
+def test_prepare_rejects_unknown_kind_unsupported_extension_and_empty_input(tmp_path):
+    settings = settings_for(tmp_path)
+    archive = tmp_path / "input.zip"
+    archive.write_bytes(b"zip")
+    with pytest.raises(ValueError, match="來源類型"):
+        prepare_agent_job(settings, [], text="x", kind="email")
+    with pytest.raises(ValueError, match="不支援的附件格式"):
+        prepare_agent_job(settings, [archive])
+    with pytest.raises(ValueError, match="文字內容或至少一個附件"):
+        prepare_agent_job(settings, [], text="  ")
+    assert not (tmp_path / "work" / "agent-jobs").exists() or not any((tmp_path / "work" / "agent-jobs").iterdir())
+
+
+def test_validate_rejects_old_style_and_unknown_category(tmp_path):
+    job_dir = prepare_agent_job(settings_for(tmp_path), [], text="x", job_id="job-validate")
+    (job_dir / "organized.json").write_text(json.dumps(organized(category="report")), encoding="utf-8")
+    with pytest.raises(ValidationError):
+        validate_agent_job(job_dir)
+    legacy = {key: value for key, value in organized().items() if key != "body"}
+    legacy.update(key_points=[], decisions=[], action_items=[], risks=[])
+    (job_dir / "organized.json").write_text(json.dumps(legacy), encoding="utf-8")
+    with pytest.raises(ValidationError):
+        validate_agent_job(job_dir)
+
+
+def test_publish_commits_article_without_originals_and_cleans_job(tmp_path):
+    attachment = png(tmp_path / "input.png")
+    settings = settings_for(tmp_path)
+    job_dir = prepare_agent_job(
+        settings, [attachment], text="ctx", kind="file", job_id="job-publish",
+        created_at="2026-11-14T00:00:00+00:00",
+    )
+    (job_dir / "organized.json").write_text(json.dumps(organized()), encoding="utf-8")
+    publisher = FakePublisher()
+
+    result = publish_agent_job(settings, job_dir, publisher=publisher)
+
+    assert result.commit_sha == "abc123"
+    assert publisher.kwargs["message"] == "note: Agent operated test"
+    paths = [item.path for item in publisher.kwargs["files"]]
+    base = "operations/journal/documents/2026/11/agent-operated-test"
+    assert paths == [
+        f"{base}/index.md", f"{base}/source.md", f"{base}/assets/source-1/0.png", f"{base}/metadata.json",
+    ]
+    assert not job_dir.exists()
+
+
+def test_publish_picks_a_free_directory_when_the_slug_exists(tmp_path):
+    settings = settings_for(tmp_path)
+    (tmp_path / "operations/journal/documents/2026/11/agent-operated-test").mkdir(parents=True)
+    job_dir = prepare_agent_job(settings, [], text="x", job_id="job-dup", created_at="2026-11-14T00:00:00+00:00")
+    (job_dir / "organized.json").write_text(json.dumps(organized()), encoding="utf-8")
+    publisher = FakePublisher()
+
+    publish_agent_job(settings, job_dir, publisher=publisher)
+
+    assert publisher.kwargs["files"][0].path.endswith("/2026/11/agent-operated-test-2/index.md")
+
+
+def test_publish_rejects_asset_outside_generated_directory(tmp_path):
+    settings = settings_for(tmp_path)
+    job_dir = prepare_agent_job(settings, [], text="x", job_id="job-asset")
+    (job_dir / "organized.json").write_text(json.dumps(organized()), encoding="utf-8")
+    request_file = job_dir / "request.json"
+    request = json.loads(request_file.read_text(encoding="utf-8"))
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(b"png")
+    request["pipeline"]["generated_assets"] = [{"local_path": str(outside), "git_path": "assets/x.png"}]
+    request_file.write_text(json.dumps(request), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="outside the generated directory"):
+        publish_agent_job(settings, job_dir, publisher=FakePublisher())
+
+
+def test_publish_rejects_tampered_original(tmp_path):
+    attachment = png(tmp_path / "input.png")
+    settings = settings_for(tmp_path)
+    job_dir = prepare_agent_job(settings, [attachment], job_id="job-hash")
+    (job_dir / "organized.json").write_text(json.dumps(organized()), encoding="utf-8")
+    next((job_dir / "originals").iterdir()).write_text("changed", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="hash mismatch"):
+        publish_agent_job(settings, job_dir, publisher=FakePublisher())
+
+
+def test_repo_config_contract():
+    settings = Settings.from_repo(REPO_ROOT)
+    assert settings.journal_root == "operations/journal/documents"
+    assert settings.commit_prefix == "note"
+    assert ".pdf" in settings.allowed_extensions
+    assert not (REPO_ROOT / ".gitattributes").exists() or "lfs" not in (REPO_ROOT / ".gitattributes").read_text()
+
+
+@patch("doc2md.agent_workflow.shutil.which", return_value=None)
+def test_doctor_requires_git_but_not_glab(which):
+    with pytest.raises(RuntimeError, match="git"):
+        doctor(Settings())
+    which.assert_called_once_with("git")

@@ -1,26 +1,27 @@
-# Operations Journal application
+# Trano application
 
-This package provides deterministic conversion, validation, rendering, and
-repository-native publishing for the Operations Journal skill.
+This package provides deterministic conversion, validation, rendering, and local
+Git commits for the `save-to-trano` skill.
 
-It does not connect to Slack, call an AI API, or load a project `.env`. The
-online Agent supplies a thread transcript and downloaded attachments, writes the
-structured `organized.json`, and uses its existing Git/`glab` identity.
+It does not connect to Slack or any chat service, call an AI API, push to a
+remote, or load a project `.env`. The agent supplies the material (a
+conversation transcript, page text, a Slack thread, or files), writes
+`organized.json`, and the CLI commits the note to the current branch.
 
 From the repository root:
 
 ```bash
 uv sync --project operations/app --extra dev --extra docs
-operations/scripts/journal prepare --message-file thread.md --source-url '<url>' file.pdf
+operations/scripts/journal prepare --kind chat --text-file conversation.md --reference 'Claude Code session'
 operations/scripts/journal validate operations/.work/agent-jobs/<job-id>
 operations/scripts/journal publish operations/.work/agent-jobs/<job-id>
 ```
 
-The committed `uv.lock` is the dependency source of truth for local and Agent
-runtimes. Provision the online Agent host with `uv sync` during deployment where
-possible; a Slack job may otherwise create the environment itself, installing
-only the declared dependencies into `operations/app/.venv`. The repository
-wrapper then uses the resulting `operations/app/.venv/bin/python` directly.
+`--kind` is one of `chat`, `web`, `file`, `slack`, or `note`. The older
+`--message`, `--message-file`, and `--source-url` flags remain as aliases.
+
+The committed `uv.lock` is the dependency source of truth. The repository
+wrapper uses `operations/app/.venv/bin/python` when it exists.
 
 Canonical behavior is defined outside the Python package:
 

@@ -1,1 +1,1 @@
-"""Repository-native publishing providers."""
+"""Publishing backends for Trano notes."""

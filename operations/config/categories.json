@@ -1,27 +1,27 @@
 [
   {
-    "value": "report",
-    "label": "Report",
-    "description": "Operational, weekly, monthly, quarterly, KPI, or outcome reports"
+    "value": "note",
+    "label": "筆記",
+    "description": "Learning and technical notes, explanations, and how something works"
   },
   {
-    "value": "incident",
-    "label": "Incident",
-    "description": "Incidents, anomalies, outages, root-cause analysis, and postmortems"
+    "value": "howto",
+    "label": "操作紀錄",
+    "description": "Step-by-step procedures, setups, fixes, and troubleshooting that worked"
   },
   {
-    "value": "procedure",
-    "label": "Procedure",
-    "description": "SOPs, operational guides, release processes, training, and runbooks"
+    "value": "reading",
+    "label": "閱讀",
+    "description": "Notes on articles, books, talks, papers, and slide decks"
   },
   {
-    "value": "proposal",
-    "label": "Proposal",
-    "description": "Plans, proposals, designs, improvements, and undecided recommendations"
+    "value": "project",
+    "label": "專案",
+    "description": "Project logs, design decisions, retrospectives, and progress updates"
   },
   {
-    "value": "reference",
-    "label": "Reference",
-    "description": "Specifications, technical notes, policies, terminology, and general reference"
+    "value": "thought",
+    "label": "想法",
+    "description": "Opinions, reflections, ideas, and plans that are still taking shape"
   }
 ]

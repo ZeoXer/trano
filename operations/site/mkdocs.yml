@@ -1,22 +1,22 @@
 site_name: Trano
-site_description: 由 Slack 對話與附件整理的 Trano
-site_url: https://pages.example.com/trano/
-repo_url: https://gitlab.example.com/group/trano
-repo_name: group/trano
-edit_uri: -/edit/master/
+site_description: 個人筆記與學習紀錄
+site_url: https://zeoxer.github.io/trano/
+repo_url: https://github.com/ZeoXer/trano
+repo_name: ZeoXer/trano
+edit_uri: ""
 docs_dir: ../.work/site-src
 site_dir: site-output
 use_directory_urls: true
 
 nav:
   - 首頁: index.md
-  - 所有內容: documents/index.md
+  - 文章: documents/index.md
   - 年月索引: archive/index.md
   - 分類: categories/index.md
-  - 使用教學: contribute/index.md
+  - 標籤: tags/index.md
+  - 關於: about/index.md
 
 not_in_nav: |
-  /tags/index.md
   /documents/*/*/*/index.md
   /documents/*/*/*/source.md
 
@@ -26,7 +26,7 @@ theme:
   logo: images/operations-journal-logo.png
   favicon: images/operations-journal-logo.png
   icon:
-    repo: fontawesome/brands/gitlab
+    repo: fontawesome/brands/github
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -72,10 +72,6 @@ extra_css:
   - stylesheets/extra.css
 
 extra_javascript:
-  - javascripts/display-config.js
   - javascripts/reading.js
-  - javascripts/management-config.js
-  - path: javascripts/management.js
-    type: module
 
-copyright: 僅供內部使用
+copyright: Trano · 個人筆記

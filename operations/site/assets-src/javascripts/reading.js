@@ -9,10 +9,3 @@ document.addEventListener("click", (event) => {
   toggle.dispatchEvent(new Event("change", { bubbles: true }));
   input.focus();
 });
-
-// Publication times omit their offset; state the shared display timezone once in the footer.
-const displayTimezone = window.OPERATIONS_JOURNAL_DISPLAY?.timezone;
-const copyright = document.querySelector(".md-copyright__highlight");
-if (displayTimezone && copyright) {
-  copyright.append(` · 時間以 ${displayTimezone} 顯示`);
-}

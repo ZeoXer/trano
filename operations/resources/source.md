@@ -1,5 +1,5 @@
 ---
-title: "轉換原文：$title"
+title: "原始素材：$title"
 date: "$date"
 source: "$source"
 job_id: "$job_id"
