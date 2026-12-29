@@ -29,7 +29,6 @@ LIFECYCLE_STATUSES = frozenset({"active", "archived"})
 GENERATED_SENTINEL = ".trano-generated"
 LEGACY_SENTINELS = (".operations-journal-generated",)
 IMAGE_LINK_RE = re.compile(r"!\[[^\]]*\]\(\s*<?([^)>\s]+)>?(?:\s+[^)]*)?\)")
-FENCED_CODE_RE = re.compile(r"(?:```|~~~).*?(?:```|~~~)", re.DOTALL)
 SAFE_LINK_SCHEMES = frozenset({"http", "https", "mailto"})
 # Fenced blocks, inline code spans, and URL autolinks keep their literal '<'.
 # The renderer escapes code content itself; escaping it here would display '&lt;'.
@@ -42,7 +41,17 @@ CODE_REGION_RE = re.compile(
 # Keep in sync with markdown_extensions in operations/site/mkdocs.yml.
 RENDER_EXTENSIONS = (
     "admonition", "attr_list", "def_list", "footnotes", "tables", "toc",
-    "pymdownx.details", "pymdownx.superfences", "pymdownx.tasklist",
+    "pymdownx.arithmatex", "pymdownx.details", "pymdownx.superfences", "pymdownx.tasklist",
+    "pymdownx.tilde",
+)
+RENDER_EXTENSION_CONFIGS = {
+    "pymdownx.arithmatex": {"generic": True, "inline_syntax": ["dollar"], "block_syntax": ["dollar"]},
+    "pymdownx.tilde": {"subscript": False, "smart_delete": False},
+}
+# Math as pymdownx.arithmatex detects it: $$ blocks, and $…$ without inner edge spaces.
+MATH_REGION_RE = re.compile(
+    r"^\$\$.+?\$\$[ \t]*$|(?<![\\$])\$(?![\s$])[^$\n]*?(?<![\s\\])\$(?!\$)",
+    re.MULTILINE | re.DOTALL,
 )
 TABLE_ALIGN_STYLE_RE = re.compile(r"text-align:\s*(?:left|center|right);?")
 UNSAFE_RENDERED_TAGS = frozenset({
@@ -167,6 +176,8 @@ def sanitize_markdown(markdown: str) -> str:
 
 
 def _escape_html(text: str) -> str:
+    # An entity would reach KaTeX as literal text, so spell '<' as a TeX command.
+    text = MATH_REGION_RE.sub(lambda match: match.group(0).replace("<", r"\lt "), text)
     escaped_tags = HTML_TAG_RE.sub(lambda match: html.escape(match.group(0)), text)
     # Escaping every remaining '<' also covers multiline or malformed HTML tags,
     # which a tag-shaped regular expression cannot parse safely.
@@ -175,7 +186,9 @@ def _escape_html(text: str) -> str:
 
 def validate_rendered_markdown(markdown: str) -> None:
     """Render with the site's extensions and reject executable HTML output."""
-    rendered = render_markdown(markdown, extensions=list(RENDER_EXTENSIONS))
+    rendered = render_markdown(
+        markdown, extensions=list(RENDER_EXTENSIONS), extension_configs=RENDER_EXTENSION_CONFIGS
+    )
     validator = _RenderedMarkdownValidator()
     validator.feed(rendered)
     validator.close()
@@ -612,7 +625,7 @@ def validate_local_image_links(output_root: Path) -> None:
     """Reject missing or escaping local Markdown image targets before MkDocs runs."""
     root = output_root.resolve()
     for markdown_file in sorted(root.rglob("*.md")):
-        content = FENCED_CODE_RE.sub("", markdown_file.read_text(encoding="utf-8"))
+        content = CODE_REGION_RE.sub("", markdown_file.read_text(encoding="utf-8"))
         for match in IMAGE_LINK_RE.finditer(content):
             raw_target = match.group(1).strip()
             parsed = urlsplit(raw_target)

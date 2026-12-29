@@ -1,0 +1,1 @@
+jf open Huninn (粉圓), from the npm package @fontsource/huninn 6.0.1 (400.css and files/). SIL OFL 1.1.

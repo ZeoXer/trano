@@ -1,5 +1,55 @@
 [
   {
+    "value": "leetcode",
+    "label": "LeetCode 筆記",
+    "description": "LeetCode problems with the approach, solution code, and complexity"
+  },
+  {
+    "value": "nestjs",
+    "label": "NestJS",
+    "description": "NestJS framework: controllers, providers, modules, configuration, and related tooling"
+  },
+  {
+    "value": "golang",
+    "label": "Golang",
+    "description": "Go language features, packages, and setup"
+  },
+  {
+    "value": "system-design",
+    "label": "系統設計",
+    "description": "System design concepts, distributed systems, and architecture interview topics"
+  },
+  {
+    "value": "server",
+    "label": "伺服器",
+    "description": "Servers and operations: deployment, DNS, HTTPS, and system services"
+  },
+  {
+    "value": "nextjs",
+    "label": "Next.js",
+    "description": "Next.js features, routing, and rendering strategies"
+  },
+  {
+    "value": "javascript",
+    "label": "JavaScript",
+    "description": "JavaScript language and browser APIs"
+  },
+  {
+    "value": "solid",
+    "label": "SOLID",
+    "description": "SOLID object-oriented design principles"
+  },
+  {
+    "value": "line-developers",
+    "label": "LINE Developers",
+    "description": "LINE Bot, Messaging API, and other LINE platform integrations"
+  },
+  {
+    "value": "other",
+    "label": "其它",
+    "description": "Technical posts that fit no other topic"
+  },
+  {
     "value": "note",
     "label": "筆記",
     "description": "Learning and technical notes, explanations, and how something works"

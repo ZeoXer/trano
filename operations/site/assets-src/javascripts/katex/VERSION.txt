@@ -1,0 +1,1 @@
+KaTeX 0.16.25, from the npm package katex (dist/). Only woff2 fonts are included.

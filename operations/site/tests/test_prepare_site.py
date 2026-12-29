@@ -204,6 +204,19 @@ class PrepareSiteTests(TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     prepare_site(root / "journal", root / "site-src", SITE_ASSETS)
 
+    def test_math_keeps_less_than_signs_for_katex(self) -> None:
+        self.assertEqual(sanitize_markdown("若 $a<b$ 則 1 < 2"), r"若 $a\lt b$ 則 1 &lt; 2")
+        self.assertEqual(sanitize_markdown("$$\na<b\n$$"), "$$\na\\lt b\n$$")
+        self.assertEqual(sanitize_markdown("`$a<b$`"), "`$a<b$`")
+        self.assertIn("&lt;img", sanitize_markdown("$x$ <img src=x onerror=alert(1)>"))
+        self.assertNotIn("<img", sanitize_markdown("$<img src=x onerror=alert(1)>$"))
+
+    def test_image_syntax_inside_inline_code_is_not_a_missing_image(self) -> None:
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            write_note(root / "journal", "2026/11/x", note("x", "2026-11-14", body="寫成 `![image](${url})` 即可。"))
+            self.assertEqual(len(prepare_site(root / "journal", root / "site-src", SITE_ASSETS)), 1)
+
     def test_empty_journal_builds_and_is_repeatable(self) -> None:
         with TemporaryDirectory() as temporary:
             root = Path(temporary)

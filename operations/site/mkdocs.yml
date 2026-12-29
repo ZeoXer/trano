@@ -13,10 +13,10 @@ nav:
   - 文章: documents/index.md
   - 年月索引: archive/index.md
   - 分類: categories/index.md
-  - 標籤: tags/index.md
   - 關於: about/index.md
 
 not_in_nav: |
+  /tags/index.md
   /documents/*/*/*/index.md
   /documents/*/*/*/source.md
 
@@ -63,15 +63,25 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+  - pymdownx.arithmatex:
+      generic: true
+      # Only $…$ and $$…$$: escaped parentheses in titles are not math.
+      inline_syntax: [dollar]
+      block_syntax: [dollar]
   - pymdownx.details
   - pymdownx.superfences
   - pymdownx.tasklist:
       custom_checkbox: true
+  - pymdownx.tilde:
+      subscript: false
+      smart_delete: false
 
 extra_css:
+  - stylesheets/huninn/huninn.css
   - stylesheets/extra.css
 
 extra_javascript:
   - javascripts/reading.js
+  - javascripts/math.js
 
 copyright: Trano · 個人筆記

@@ -31,7 +31,8 @@ readable article that the author would be glad to reread later.
     admonitions where they help reading. Do not force a fixed template.
   - Embed images only from the job's listed assets, with meaningful alt text.
   - Raw HTML is escaped on the site; write Markdown only.
-- `category`: exactly one value from the supplied list; use `note` when unsure.
+- `category`: exactly one value from the supplied list. Prefer a specific
+  topic (e.g. `golang`) over a general kind; use `note` when unsure.
   Classify by the note's main purpose, not its source format.
 - `tags`: up to 8 short, reusable, lowercase English tags (e.g. `python`,
   `git`, `reading`). Prefer tags already used by existing notes.

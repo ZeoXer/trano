@@ -15,7 +15,7 @@ def test_prepared_journal_builds_with_strict_mkdocs(tmp_path):
     bundle.mkdir(parents=True)
     bundle.joinpath("index.md").write_text(
         """---
-title: "Smoke test"
+title: "Smoke test (Ring)"
 date: "2026-11-14"
 category: "note"
 tags: ["smoke", "c++"]
@@ -24,7 +24,7 @@ source: "https://example.com/smoke"
 source_kind: "web"
 ---
 
-ArticleBodyNeedle 開頭段落。
+ArticleBodyNeedle 開頭段落，$a<b$。
 
 ## 圖片
 
@@ -68,6 +68,8 @@ ArticleBodyNeedle 開頭段落。
     assert "ArticleBodyNeedle" in detail
     assert 'href="../../../../tags/#c"' in detail
     assert "example.com" in detail
+    assert r"\(a\lt b\)" in detail
+    assert "arithmatex" not in detail.split("</h1>")[0].split("<h1")[1]
     tags = (output / "tags/index.html").read_text(encoding="utf-8")
     assert 'id="c"' in tags
     assert not (output / "documents/2026/11/smoke/source/index.html").exists()
