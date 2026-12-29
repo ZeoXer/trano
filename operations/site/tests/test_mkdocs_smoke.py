@@ -64,15 +64,15 @@ ArticleBodyNeedle 開頭段落。
     for page in ("index.html", "documents/index.html", "archive/index.html", "categories/index.html",
                  "tags/index.html", "about/index.html", "documents/2026/11/smoke/index.html"):
         assert (output / page).is_file(), page
-    detail = (output / "documents/2026/11/smoke/index.html").read_text()
+    detail = (output / "documents/2026/11/smoke/index.html").read_text(encoding="utf-8")
     assert "ArticleBodyNeedle" in detail
     assert 'href="../../../../tags/#c"' in detail
     assert "example.com" in detail
-    tags = (output / "tags/index.html").read_text()
+    tags = (output / "tags/index.html").read_text(encoding="utf-8")
     assert 'id="c"' in tags
     assert not (output / "documents/2026/11/smoke/source/index.html").exists()
     assert not (output / "manage").exists()
-    search = json.loads((output / "search/search_index.json").read_text())
+    search = json.loads((output / "search/search_index.json").read_text(encoding="utf-8"))
     text = json.dumps(search, ensure_ascii=False)
     assert "ArticleBodyNeedle" in text
     assert "RawSourceNeedle" not in text

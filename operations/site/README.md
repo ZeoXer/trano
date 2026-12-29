@@ -1,7 +1,7 @@
 # Trano site
 
-The site is generated from `operations/journal/` and deployed to GitHub Pages by
-`.github/workflows/pages.yml` whenever `main` is pushed.
+The site is generated from `operations/journal/` as static files. It is
+self-hosted; `.github/workflows/test.yml` only tests that it builds.
 
 ## Local preview
 

@@ -1,11 +1,10 @@
 # Trano
 
 個人筆記庫，也是一個小型 blog。把對話、網頁、檔案或 Slack 討論交給 AI Agent，
-它會先轉檔、再整理成一篇文章，並在本機 commit；你看過之後自己 push，GitHub Pages
-就會自動更新網站。
+它會先轉檔、再整理成一篇文章，並在本機 commit；你看過之後再自己 push 和部署。
 
 ```text
-對話／網址／檔案／Slack ──「存進 trano」──▶ Agent 轉檔與整理 ──▶ 本機 commit ──你 push──▶ GitHub Pages
+對話／網址／檔案／Slack ──「存進 trano」──▶ Agent 轉檔與整理 ──▶ 本機 commit ──你確認──▶ push／自行部署
 ```
 
 ## 內容
@@ -21,7 +20,7 @@
 | `operations/resources/` | 文章寫作規則與輸出模板 |
 | `operations/site/` | MkDocs 網站與產生腳本 |
 | `operations/journal/documents/` | 筆記本身，`YYYY/MM/<slug>/` 一篇一個資料夾 |
-| `.github/workflows/pages.yml` | PR 跑測試；push 到 `main` 時測試、建站並部署 GitHub Pages |
+| `.github/workflows/test.yml` | PR 和 push 到 `main` 時跑測試並確認網站建得起來，不負責部署 |
 
 ## 存一篇筆記
 
@@ -74,13 +73,14 @@ summary: "用 worktree 同時開多個分支。"
 **原始附件（PDF、PPTX 等）不會存進 repo，也不使用 Git LFS。** `metadata.json` 為每個原始
 附件保留 `storage` 欄位，之後接上外部儲存時可以填入位置。
 
-> **注意**：GitHub Pages 的免費方案需要 public repo，這時 `source.md` 和 `metadata.json` 雖然不會出現在
-> 網站上，在 repo 裡仍然是公開的。整理對話或 Slack 討論時請留意內容是否適合公開。
+> **注意**：`source.md` 和 `metadata.json` 不會出現在網站上，但只要 GitHub repo 是 public，
+> 它們在 repo 裡就是公開的。整理對話或 Slack 討論時請留意內容是否適合公開。
 
 ## 本機開發
 
+先安裝 [uv](https://docs.astral.sh/uv/)。Windows 請在 Git Bash 裡執行以下指令。
+
 ```sh
-brew install uv
 uv sync --project operations/app --extra dev --extra docs
 operations/scripts/journal doctor
 
@@ -96,7 +96,10 @@ uv run --project operations/app mkdocs serve -f operations/site/mkdocs.yml
 
 ## 部署設定
 
-1. GitHub repo 的 **Settings → Pages → Build and deployment → Source** 選 **GitHub Actions**。
-2. 確認 `operations/site/mkdocs.yml` 的 `site_url`、`repo_url`、`repo_name` 是你的 repo。
+網站是純靜態檔案，自行部署；GitHub Actions 只跑測試。
+
+1. 先執行上面的 `prepare_site.py`，再用 `mkdocs build --strict -f operations/site/mkdocs.yml` 產生
+   `operations/site/site-output/`，交給任何靜態網頁伺服器。
+2. 把 `operations/site/mkdocs.yml` 的 `site_url` 改成實際網址，並確認 `repo_url`、`repo_name`。
 3. 網站標題與副標在 `operations/config/site.json`（首頁）和 `mkdocs.yml` 的 `site_name`（頁首）。
 4. 分類在 `operations/config/categories.json`，「關於」頁在 `operations/site/pages/about/index.md`。

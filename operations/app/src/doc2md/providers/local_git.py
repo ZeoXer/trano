@@ -4,12 +4,32 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import sys
+import time
 from contextlib import contextmanager
-from fcntl import LOCK_EX, flock
 from pathlib import Path
-from typing import Iterator
+from typing import IO, Iterator
 
 from ..models import PublishFile, PublishResult
+
+if sys.platform == "win32":
+    import msvcrt
+
+    def _lock_exclusive(handle: IO[str]) -> None:
+        """Wait for the lock; Windows releases it when the handle is closed."""
+        handle.seek(0)
+        while True:
+            try:
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                return
+            except PermissionError:
+                time.sleep(0.1)
+
+else:
+    from fcntl import LOCK_EX, flock
+
+    def _lock_exclusive(handle: IO[str]) -> None:
+        flock(handle.fileno(), LOCK_EX)
 
 
 class LocalGitPublisher:
@@ -67,7 +87,7 @@ class LocalGitPublisher:
         if not common.is_absolute():
             common = self.repo_root / common
         with (common.resolve() / "trano.lock").open("a+", encoding="utf-8") as handle:
-            flock(handle.fileno(), LOCK_EX)
+            _lock_exclusive(handle)
             yield
 
     def _safe_destination(self, value: str) -> Path:
@@ -92,6 +112,7 @@ class LocalGitPublisher:
                 cwd=self.repo_root,
                 check=check,
                 text=True,
+                encoding="utf-8",
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
             )

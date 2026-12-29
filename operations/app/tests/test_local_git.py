@@ -1,4 +1,5 @@
 import subprocess
+import threading
 from pathlib import Path
 
 import pytest
@@ -94,6 +95,23 @@ def test_failed_commit_removes_the_bundle_and_keeps_history(repo):
     assert not (repo / ROOT / "2026" / "11" / "first").exists()
     assert git(repo, "status", "--porcelain").strip() == ""
     assert git(repo, "rev-list", "--count", "HEAD").strip() == "1"
+
+
+def test_concurrent_publishes_wait_for_the_lock(repo):
+    publisher = LocalGitPublisher(repo_root=repo, allowed_root=ROOT)
+    done = threading.Event()
+
+    def publish() -> None:
+        LocalGitPublisher(repo_root=repo, allowed_root=ROOT).publish(message="note: 第二篇", files=bundle())
+        done.set()
+
+    worker = threading.Thread(target=publish, daemon=True)
+    with publisher._lock():
+        worker.start()
+        assert not done.wait(0.5)
+    worker.join(timeout=20)
+    assert done.is_set()
+    assert git(repo, "rev-list", "--count", "HEAD").strip() == "2"
 
 
 def test_rejects_multiline_commit_subject(repo):

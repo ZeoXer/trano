@@ -1,0 +1,2 @@
+# Shell scripts must stay LF, also on Windows checkouts.
+operations/scripts/journal text eol=lf

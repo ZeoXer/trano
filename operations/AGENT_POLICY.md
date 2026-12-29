@@ -69,7 +69,7 @@ This policy defines mandatory boundaries for every Trano note job.
   contains only the new note directory. It never overwrites an existing note,
   and it never stages, commits, stashes, cleans, or reverts other work.
 - Never push, force-push, rewrite history, or bypass Git hooks. The user pushes
-  when ready; pushing to `main` deploys the site.
+  when ready. Pushing does not deploy the site; deployment is separate.
 
 ## Product boundary
 

@@ -1,4 +1,4 @@
-name: Pages
+name: Test
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages-${{ github.ref }}
+  group: test-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -22,35 +22,10 @@ jobs:
       - run: uv sync --project operations/app --extra dev --extra docs
       - run: uv run --project operations/app pytest operations/app/tests
       - run: PYTHONPATH=operations/site uv run --project operations/app pytest operations/site/tests
-
-  build:
-    needs: test
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --project operations/app --extra docs
       - name: Prepare site source
         run: >
           uv run --project operations/app python operations/site/scripts/prepare_site.py
           --source operations/journal --output operations/.work/site-src
           --site-assets operations/site/assets-src
       - name: Build site
-        run: uv run --project operations/app mkdocs build --strict -f operations/site/mkdocs.yml -d "$GITHUB_WORKSPACE/public"
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+        run: uv run --project operations/app mkdocs build --strict -f operations/site/mkdocs.yml -d "$RUNNER_TEMP/public"

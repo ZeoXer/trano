@@ -73,8 +73,8 @@ pointed at belongs in the job.
    commit containing only those files on the current branch. Other staged,
    unstaged, or untracked work is left untouched.
 
-   **Do not push.** The user reviews the commit and pushes when ready; pushing
-   to `main` publishes the site through GitHub Pages.
+   **Do not push.** The user reviews the commit and pushes when ready.
+   Pushing does not publish the site; deployment is separate.
 6. Reply with the note title, category, the file path, and the commit hash, and
    remind the user that it has not been pushed. On failure, report the
    actionable error without claiming the note was saved.

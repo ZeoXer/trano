@@ -8,6 +8,11 @@ cd "$REPO_ROOT"
 PYTHON_BIN=python3
 if [ -x "$REPO_ROOT/operations/app/.venv/bin/python" ]; then
   PYTHON_BIN="$REPO_ROOT/operations/app/.venv/bin/python"
+elif [ -x "$REPO_ROOT/operations/app/.venv/Scripts/python.exe" ]; then
+  # Windows (Git Bash)
+  PYTHON_BIN="$REPO_ROOT/operations/app/.venv/Scripts/python.exe"
 fi
+# Windows consoles and pipes default to a legacy code page.
+export PYTHONUTF8=1
 PYTHONPATH="$REPO_ROOT/operations/app/src${PYTHONPATH:+:$PYTHONPATH}" \
   exec "$PYTHON_BIN" -m doc2md.agent_workflow "$@"
