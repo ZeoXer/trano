@@ -20,7 +20,7 @@ uv run --project operations/app mkdocs serve -f operations/site/mkdocs.yml
   reachable by direct link but leave every index and the search index.
 - The list summary is `summary`, or the first prose paragraph when omitted.
 - Posts are sorted by `date`, newest first. Indexes: home (latest posts,
-  categories, tags), all posts by year, a month archive, categories, and tags.
+  categories), all posts by year, a month archive, categories, and tags.
 - Source details shown under each post come from the bundle's `metadata.json`
   (source kind and URL, `source_notes`, conversion warnings). `metadata.json`
   itself is never copied to the site.

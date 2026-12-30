@@ -126,7 +126,7 @@ class PrepareSiteTests(TestCase):
             self.assertLess(home.index("Newest post"), home.index("New post"))
             self.assertLess(home.index("New post"), home.index("Old post"))
             self.assertIn("共 3 篇文章", home)
-            self.assertIn('href="tags/#books">#books <small>2</small>', home)
+            self.assertNotIn('href="tags/', home)
             all_posts = (output / "documents/index.md").read_text(encoding="utf-8")
             self.assertLess(all_posts.index("## 2026"), all_posts.index("## 2025"))
             self.assertIn('href="../documents/2026/11/new/"', all_posts)

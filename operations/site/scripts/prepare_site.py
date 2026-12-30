@@ -471,20 +471,6 @@ def category_grid(documents: list[Document], categories: dict[str, dict[str, str
     return ['<div class="knowledge-categories">', *cards, "</div>"] if cards else []
 
 
-def tag_cloud(documents: list[Document], *, prefix: str = "") -> list[str]:
-    counts: dict[str, int] = {}
-    for document in documents:
-        for tag in document.tags:
-            counts[tag] = counts.get(tag, 0) + 1
-    if not counts:
-        return []
-    links = "".join(
-        f'<a class="knowledge-tag" href="{prefix}tags/#{anchor(tag)}">#{html.escape(tag)} <small>{count}</small></a>'
-        for tag, count in sorted(counts.items(), key=lambda item: (-item[1], item[0].casefold()))
-    )
-    return [f'<p class="knowledge-tags">{links}</p>']
-
-
 def generated_page(title: str, lines: list[str], *, show_heading: bool = True) -> str:
     content = ["---", f'title: "{title}"', "search:", "  exclude: true", "---", ""]
     if show_heading:
@@ -524,8 +510,6 @@ def write_indexes(
         home += [
             '<div class="knowledge-section-heading"><h2>分類</h2><a href="categories/">所有分類 →</a></div>',
             *category_grid(posts, categories),
-            '<div class="knowledge-section-heading"><h2>標籤</h2><a href="tags/">所有標籤 →</a></div>',
-            *tag_cloud(posts),
         ]
     home.append(f'<p class="knowledge-count">共 {len(posts)} 篇文章</p>')
     _write(output_root, "index.md", generated_page("首頁", home, show_heading=False))
