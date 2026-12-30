@@ -1,0 +1,6 @@
+*
+!operations/config
+!operations/site
+!operations/journal
+operations/site/site-output
+**/__pycache__
